@@ -4,7 +4,7 @@
 
 **Status:** MVP in active development · Full CRUD live · SDK evaluation endpoint live ✅
 
-🔗 **[Live Demo](https://main.d1v523vwrs34r6.amplifyapp.com/)**
+🔗 **[Live Demo](https://flipflag.amplify.app/)**
 
 ---
 
