@@ -117,6 +117,24 @@ export function deleteFlag(flagId) {
   return request(`/api/flags/${flagId}`, { method: "DELETE" });
 }
 
+export function createPrerequisite(flagId, envId, requiredFlagId, requiredValue) {
+  return request(`/api/flags/${flagId}/environments/${envId}/prerequisites`, {
+    method: "POST",
+    body: JSON.stringify({ requiredFlagId, requiredValue }),
+  });
+}
+
+export function deletePrerequisite(id) {
+  return request(`/api/prerequisites/${id}`, { method: "DELETE" });
+}
+
+export function exchangeOAuthToken(token) {
+  return request("/api/auth/exchange", {
+    method: "POST",
+    body: JSON.stringify({ token }),
+  });
+}
+
 export function getDashboardStats() {
   return request("/api/users/dashboard-stats");
 }

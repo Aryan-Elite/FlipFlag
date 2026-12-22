@@ -85,10 +85,17 @@ export async function regenerateEnvironmentKey(envId) {
 
 export async function getEnvironmentById(id) {
   const { rows } = await pool.query(
-    `SELECT id, name, sdk_key, created_at FROM environments WHERE id = $1`,
+    `SELECT id, name, sdk_key, last_sdk_ping_at, created_at FROM environments WHERE id = $1`,
     [id]
   );
   return rows[0] ?? null;
+}
+
+export async function pingEnvironmentBySdkKey(sdkKey) {
+  await pool.query(
+    `UPDATE environments SET last_sdk_ping_at = NOW() WHERE sdk_key = $1`,
+    [sdkKey]
+  );
 }
 
 // ── Flag queries ──────────────────────────────────────────────
@@ -260,11 +267,47 @@ export async function getFlagsForSdkKey(sdkKey) {
     [configIds]
   );
 
-  // Step 3: attach each rule to its flag
+  // Step 3: get prerequisites + resolve required flag key
+  const { rows: prereqs } = await pool.query(
+    `SELECT fp.flag_config_id, f.key AS required_flag_key, fp.required_value
+     FROM flag_prerequisites fp
+     JOIN flags f ON f.id = fp.required_flag_id
+     WHERE fp.flag_config_id = ANY($1)`,
+    [configIds]
+  );
+
+  // Step 4: attach rules + prerequisites to each flag
   return flags.map((flag) => ({
     ...flag,
     rules: rules.filter((r) => r.flag_config_id === flag.config_id),
+    prerequisites: prereqs.filter((p) => p.flag_config_id === flag.config_id),
   }));
+}
+
+export async function getPrerequisitesByFlagConfigId(flagConfigId) {
+  const { rows } = await pool.query(
+    `SELECT fp.id, fp.required_flag_id, fp.required_value,
+            f.key AS required_flag_key, f.name AS required_flag_name
+     FROM flag_prerequisites fp
+     JOIN flags f ON f.id = fp.required_flag_id
+     WHERE fp.flag_config_id = $1`,
+    [flagConfigId]
+  );
+  return rows;
+}
+
+export async function createFlagPrerequisite(flagConfigId, requiredFlagId, requiredValue) {
+  const { rows } = await pool.query(
+    `INSERT INTO flag_prerequisites (flag_config_id, required_flag_id, required_value)
+     VALUES ($1, $2, $3)
+     RETURNING id, required_flag_id, required_value`,
+    [flagConfigId, requiredFlagId, requiredValue]
+  );
+  return rows[0];
+}
+
+export async function deleteFlagPrerequisite(id) {
+  await pool.query(`DELETE FROM flag_prerequisites WHERE id = $1`, [id]);
 }
 
 export async function getFlagById(flagId, environmentId) {

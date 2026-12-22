@@ -1,7 +1,7 @@
 -- Better Auth tables
 -- Run this once to set up auth: psql $DATABASE_URL -f src/db/schema.sql
 
-CREATE TABLE IF NOT EXISTS "user" (
+CREATE TABLE IF NOT EXISTS "user" (   
   "id"            TEXT        NOT NULL PRIMARY KEY,
   "name"          TEXT        NOT NULL,
   "email"         TEXT        NOT NULL UNIQUE,
@@ -56,11 +56,12 @@ CREATE TABLE IF NOT EXISTS projects (
 );
 
 CREATE TABLE IF NOT EXISTS environments (
-  id         UUID         PRIMARY KEY DEFAULT gen_random_uuid(),
-  project_id UUID         NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
-  name       TEXT         NOT NULL,
-  sdk_key    TEXT         NOT NULL UNIQUE,
-  created_at TIMESTAMP    NOT NULL DEFAULT NOW()
+  id               UUID      PRIMARY KEY DEFAULT gen_random_uuid(),
+  project_id       UUID      NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  name             TEXT      NOT NULL,
+  sdk_key          TEXT      NOT NULL UNIQUE,
+  last_sdk_ping_at TIMESTAMP,
+  created_at       TIMESTAMP NOT NULL DEFAULT NOW()
 );
 
 CREATE TABLE IF NOT EXISTS flags (
@@ -82,6 +83,14 @@ CREATE TABLE IF NOT EXISTS flag_configs (
   default_rollout INTEGER   NOT NULL DEFAULT 0 CHECK (default_rollout BETWEEN 0 AND 100),
   created_at      TIMESTAMP NOT NULL DEFAULT NOW(),
   UNIQUE(flag_id, environment_id)
+);
+
+CREATE TABLE IF NOT EXISTS flag_prerequisites (
+  id               UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  flag_config_id   UUID NOT NULL REFERENCES flag_configs(id) ON DELETE CASCADE,
+  required_flag_id UUID NOT NULL REFERENCES flags(id) ON DELETE CASCADE,
+  required_value   BOOLEAN NOT NULL DEFAULT true,
+  created_at       TIMESTAMP NOT NULL DEFAULT NOW()
 );
 
 CREATE TABLE IF NOT EXISTS targeting_rules (

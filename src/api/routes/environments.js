@@ -7,7 +7,7 @@ const router = Router();
 
 async function getOwnedEnvironment(envId, userId) {
   const { rows } = await pool.query(
-    `SELECT e.id, e.name, e.sdk_key, e.project_id
+    `SELECT e.id, e.name, e.sdk_key, e.project_id, e.last_sdk_ping_at
      FROM environments e
      JOIN projects p ON p.id = e.project_id
      WHERE e.id = $1 AND p.user_id = $2`,

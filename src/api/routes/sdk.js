@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { getFlagsForSdkKey } from "../../db/queries.js";
+import { getFlagsForSdkKey, pingEnvironmentBySdkKey } from "../../db/queries.js";
 
 const router = Router();
 
@@ -52,20 +52,38 @@ function evaluateFlag(flag, userContext) {
   return false;
 }
 
-// ─── Route ────────────────────────────────────────────────────────────────────
-
+//main core evaluation engine — receives SDK requests, looks up flags by SDK key, evaluates them, and returns results
 router.post("/sdk/flags", async (req, res) => {
   const sdkKey = req.headers["x-sdk-key"];
   if (!sdkKey) return res.status(401).json({ error: "Missing X-SDK-Key header" });
 
   const { userContext = {} } = req.body;
 
+  // console.log("\n[SDK] Request received")
+  // console.log("  SDK Key    :", sdkKey)
+  // console.log("  userId     :", userContext.userId ?? "(none)")
+  // console.log("  attributes :", JSON.stringify(userContext.attributes ?? {}))
+
   const flags = await getFlagsForSdkKey(sdkKey);
   if (!flags.length) return res.status(404).json({ error: "Invalid SDK key or no flags found" });
 
+  pingEnvironmentBySdkKey(sdkKey).catch(() => {});
+
+  // First pass — evaluate all flags normally
   const result = {};
   for (const flag of flags) {
     result[flag.key] = evaluateFlag(flag, userContext);
+  }
+
+  // Second pass — apply prerequisite overrides
+  for (const flag of flags) {
+    if (!flag.prerequisites?.length) continue;
+    for (const prereq of flag.prerequisites) {
+      if (result[prereq.required_flag_key] !== prereq.required_value) {
+        result[flag.key] = false;
+        break;
+      }
+    }
   }
 
   res.json({ flags: result });

@@ -30,6 +30,7 @@ type EnvInfo = {
   id: string
   name: string
   sdk_key: string
+  last_sdk_ping_at: string | null
 }
 
 // ─── Toggle switch ────────────────────────────────────────────────────────────
@@ -239,6 +240,35 @@ export default function FlagsPage() {
             </Button>
           </div>
         </div>
+
+        {/* SDK connection status banner */}
+        {env.last_sdk_ping_at ? (
+          <div className="flex items-center gap-3 rounded-lg border border-green-500/30 bg-green-500/10 px-4 py-3 text-sm">
+            <div className="size-2 rounded-full bg-green-500 shrink-0" />
+            <div>
+              <p className="font-medium text-green-700 dark:text-green-400">SDK connected</p>
+              <p className="text-xs text-green-600/70 dark:text-green-500/70">Last flag evaluation {new Date(env.last_sdk_ping_at).toLocaleString()}</p>
+            </div>
+          </div>
+        ) : (
+          <div className="flex items-center justify-between gap-4 rounded-lg border border-border bg-muted/40 px-4 py-3 text-sm">
+            <div className="flex items-center gap-3">
+              <div className="size-5 rounded-full border-2 border-dashed border-muted-foreground/50 shrink-0" />
+              <div>
+                <p className="font-medium">SDK not connected</p>
+                <p className="text-xs text-muted-foreground">Connect your SDK to start evaluating flags and see real-time data.</p>
+              </div>
+            </div>
+            <a
+              href="https://www.npmjs.com/package/@getflipflag/sdk"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="shrink-0 rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground hover:bg-primary/90"
+            >
+              Set up SDK
+            </a>
+          </div>
+        )}
 
         {/* Flags table */}
         <Card>

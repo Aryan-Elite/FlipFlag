@@ -27,7 +27,7 @@ pool.on('error', (err) => {
 
 export async function testConnection() {
   try {
-    const client = await pool.connect();
+    const client = await pool.connect();   // Try to borrow a client from the pool
     await client.query('SELECT 1');
     client.release();
     console.log('Database connected successfully');

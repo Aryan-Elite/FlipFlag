@@ -7,6 +7,9 @@ import {
   toggleFlag,
   deleteFlag,
   getRulesByFlagConfigId,
+  getPrerequisitesByFlagConfigId,
+  createFlagPrerequisite,
+  deleteFlagPrerequisite,
 } from "../../db/queries.js";
 import { pool } from "../../db/client.js";
 
@@ -30,8 +33,11 @@ router.get("/flags/:id/environments/:envId", requireAuth, async (req, res) => {
   const flag = await getFlagWithConfig(req.params.id, req.params.envId);
   if (!flag) return res.status(404).json({ message: "Flag config not found" });
 
-  const rules = await getRulesByFlagConfigId(flag.config_id);
-  res.json({ ...flag, rules });
+  const [rules, prerequisites] = await Promise.all([
+    getRulesByFlagConfigId(flag.config_id),
+    getPrerequisitesByFlagConfigId(flag.config_id),
+  ]);
+  res.json({ ...flag, rules, prerequisites });
 });
 
 // PATCH /api/flags/:id — update flag name/description/tags
@@ -44,7 +50,7 @@ router.patch("/flags/:id", requireAuth, async (req, res) => {
   res.json(flag);
 });
 
-// PATCH /api/flags/:id/environments/:envId/config — update is_active + default_rollout
+// PATCH /api/flags/:id/environments/:envId/config — update is_active + default_rollout  (toggle present on flag detail page)
 router.patch("/flags/:id/environments/:envId/config", requireAuth, async (req, res) => {
   const owned = await getOwnedFlag(req.params.id, req.user.id);
   if (!owned) return res.status(404).json({ message: "Flag not found" });
@@ -55,7 +61,7 @@ router.patch("/flags/:id/environments/:envId/config", requireAuth, async (req, r
   res.json(config);
 });
 
-// PATCH /api/flags/:id/environments/:envId/toggle
+// PATCH /api/flags/:id/environments/:envId/toggle  (toggle  present on flag list page)
 router.patch("/flags/:id/environments/:envId/toggle", requireAuth, async (req, res) => {
   const owned = await getOwnedFlag(req.params.id, req.user.id);
   if (!owned) return res.status(404).json({ message: "Flag not found" });
@@ -71,6 +77,25 @@ router.delete("/flags/:id", requireAuth, async (req, res) => {
   if (!owned) return res.status(404).json({ message: "Flag not found" });
 
   await deleteFlag(req.params.id);
+  res.status(204).send();
+});
+
+// POST /api/flags/:id/environments/:envId/prerequisites
+router.post("/flags/:id/environments/:envId/prerequisites", requireAuth, async (req, res) => {
+  const owned = await getOwnedFlag(req.params.id, req.user.id);
+  if (!owned) return res.status(404).json({ message: "Flag not found" });
+
+  const flag = await getFlagWithConfig(req.params.id, req.params.envId);
+  if (!flag) return res.status(404).json({ message: "Flag config not found" });
+
+  const { requiredFlagId, requiredValue = true } = req.body;
+  const prereq = await createFlagPrerequisite(flag.config_id, requiredFlagId, requiredValue);
+  res.status(201).json(prereq);
+});
+
+// DELETE /api/prerequisites/:id
+router.delete("/prerequisites/:id", requireAuth, async (req, res) => {
+  await deleteFlagPrerequisite(req.params.id);
   res.status(204).send();
 });
 
