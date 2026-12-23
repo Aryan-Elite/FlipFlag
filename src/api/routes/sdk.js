@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { getFlagsForSdkKey, pingEnvironmentBySdkKey } from "../../db/queries.js";
+import { matchesTargetingRule } from "../../lib/targeting.js";
 
 const router = Router();
 
@@ -29,8 +30,7 @@ function evaluateFlag(flag, userContext) {
   for (const rule of flag.rules) {
     const userValue = attributes[rule.field_name];
 
-    // Condition check: does user's attribute match this rule's values?
-    if (!rule.values.includes(userValue)) continue; // no match → try next rule
+    if (!matchesTargetingRule(rule.operator ?? "in", rule.values, userValue)) continue;
 
     // Rule matched — now check rollout
     if (rule.rollout_percent !== null) {

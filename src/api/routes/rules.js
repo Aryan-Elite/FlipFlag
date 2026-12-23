@@ -2,6 +2,7 @@ import { Router } from "express";
 import { requireAuth } from "../middlewares/auth.js";
 import { getFlagWithConfig, createRule, updateRule, deleteRule } from "../../db/queries.js";
 import { pool } from "../../db/client.js";
+import { validateTargetingRule } from "../../lib/targeting.js";
 
 const router = Router();
 
@@ -24,7 +25,8 @@ router.post("/flags/:id/environments/:envId/rules", requireAuth, async (req, res
   if (!flag) return res.status(404).json({ message: "Flag config not found" });
 
   const { fieldName, operator, values, serve, rolloutPercent, priority } = req.body;
-  if (!fieldName || !values?.length) return res.status(400).json({ message: "fieldName and values are required" });
+  const validationError = validateTargetingRule({ fieldName, operator, values });
+  if (validationError) return res.status(400).json({ message: validationError });
 
   const rule = await createRule(flag.config_id, { fieldName, operator, values, serve, rolloutPercent, priority });
   res.status(201).json(rule);

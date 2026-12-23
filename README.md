@@ -39,7 +39,9 @@ Your application calls one API endpoint, passes user context, and gets back eval
 ### 🎯 User Targeting
 - Target users by any attribute — `plan`, `country`, `role`, or any custom field
 - Rules evaluated top-to-bottom by priority
-- `IN` operator for matching attribute values against a list
+- Match operators: exact `IN`, contains, starts with, ends with, and regular expression
+- String matching is case-sensitive; missing or non-string attributes do not match
+- Regular expressions use JavaScript syntax, are limited to 256 characters, and reject potentially slow constructs
 
 ### 📊 Percentage Rollouts
 - Gradual rollouts with deterministic bucketing

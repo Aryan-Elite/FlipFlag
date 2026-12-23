@@ -176,7 +176,9 @@ export default function FlagDetailPage() {
     if (!ruleField.trim() || !ruleValues.trim()) return
     setAddingRule(true)
     try {
-      const values = ruleValues.split(",").map((v) => v.trim()).filter(Boolean)
+      const values = ruleOperator === "matches"
+        ? [ruleValues.trim()]
+        : ruleValues.split(",").map((v) => v.trim()).filter(Boolean)
       const rule = await apiCreateRule(flagId, envId, {
         fieldName: ruleField.trim(),
         operator: ruleOperator,
@@ -441,7 +443,7 @@ export default function FlagDetailPage() {
                 <input
                   value={ruleValues}
                   onChange={(e) => setRuleValues(e.target.value)}
-                  placeholder="Values (comma-separated)"
+                  placeholder={ruleOperator === "matches" ? "Regular expression (e.g. ^beta-[0-9]+$)" : "Values (comma-separated)"}
                   className="rounded-lg border border-input bg-background px-3 py-1.5 text-sm outline-none focus:border-ring"
                 />
               </div>
